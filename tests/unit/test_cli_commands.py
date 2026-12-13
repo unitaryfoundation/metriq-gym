@@ -7,12 +7,14 @@ These tests verify:
 - Error handling for invalid inputs
 """
 
+from dataclasses import replace
 from unittest.mock import patch, MagicMock
 
 import pytest
 from typer.testing import CliRunner
 
 from metriq_gym.cli import app
+from metriq_gym.job_manager import JobManager
 
 
 # Disable Rich markup/colors for consistent test output across environments
@@ -615,9 +617,39 @@ class TestSuiteCommands:
         """mgym suite upload --help should show all options."""
         result = runner.invoke(app, ["suite", "upload", "--help"], color=False)
         assert result.exit_code == 0
+        assert "latest" in result.output
         assert "--repo" in result.output
         assert "--base" in result.output
         assert "--dry-run" in result.output
+
+    @patch("metriq_gym.run.upload_suite")
+    def test_suite_upload_latest_skips_standalone_jobs(
+        self, mock_upload, monkeypatch, tmp_path, metriq_job
+    ):
+        monkeypatch.setenv("MGYM_LOCAL_DB_DIR", str(tmp_path))
+        manager = JobManager()
+        manager.add_job(replace(metriq_job, id="first", suite_id="older-suite"))
+        manager.add_job(replace(metriq_job, id="second", suite_id="newer-suite"))
+        manager.add_job(metriq_job)
+
+        result = runner.invoke(app, ["suite", "upload", "latest", "--dry-run"])
+
+        assert result.exit_code == 0
+        mock_upload.assert_called_once()
+        assert mock_upload.call_args.args[0].suite_id == "newer-suite"
+
+    @patch("metriq_gym.run.upload_suite")
+    def test_suite_upload_latest_without_suites(
+        self, mock_upload, monkeypatch, tmp_path, metriq_job
+    ):
+        monkeypatch.setenv("MGYM_LOCAL_DB_DIR", str(tmp_path))
+        JobManager().add_job(metriq_job)
+
+        result = runner.invoke(app, ["suite", "upload", "latest", "--dry-run"])
+
+        assert result.exit_code == 1
+        assert "No suites found" in result.output
+        mock_upload.assert_not_called()
 
     @patch("metriq_gym.cli.JobManager")
     @patch("metriq_gym.run.upload_suite")

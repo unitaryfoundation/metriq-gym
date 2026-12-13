@@ -40,7 +40,7 @@ LIST_JOBS_HEADERS = [
 ]
 LIST_JOBS_HEADERS_FULL = ["Suite ID"] + LIST_JOBS_HEADERS
 
-LATEST_JOB_ID = "latest"
+LATEST_ID = "latest"
 
 # Main Typer app
 app = typer.Typer(
@@ -125,7 +125,7 @@ def prompt_for_job(job_id: Optional[str], job_manager: JobManager) -> MetriqGymJ
         Selected MetriqGymJob or None.
     """
     if job_id:
-        if job_id == LATEST_JOB_ID:
+        if job_id == LATEST_ID:
             return job_manager.get_latest_job()
         return job_manager.get_job(job_id)
     jobs = job_manager.get_jobs()
@@ -581,7 +581,10 @@ def suite_delete(
 
 @suite_app.command("upload")
 def suite_upload(
-    suite_id: Annotated[Optional[str], typer.Argument(help="Suite ID to upload")] = None,
+    suite_id: Annotated[
+        Optional[str],
+        typer.Argument(help="Suite ID to upload or 'latest' for the most recent suite"),
+    ] = None,
     repo: Annotated[
         str,
         typer.Option(
@@ -638,6 +641,13 @@ def suite_upload(
     """Upload suite results to GitHub via pull request."""
     from metriq_gym.run import upload_suite as _upload_suite
 
+    job_manager = JobManager()
+    if suite_id == LATEST_ID:
+        suite_id = job_manager.get_latest_suite_id()
+        if suite_id is None:
+            typer.echo("No suites found in the local database.", err=True)
+            raise typer.Exit(1)
+
     args = argparse.Namespace()
     args.suite_id = suite_id
     args.repo = repo
@@ -650,5 +660,4 @@ def suite_upload(
     args.clone_dir = clone_dir
     args.dry_run = dry_run
 
-    job_manager = JobManager()
     _upload_suite(args, job_manager)

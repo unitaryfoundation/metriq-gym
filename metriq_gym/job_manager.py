@@ -254,6 +254,10 @@ class JobManager:
             raise ValueError("No jobs available")
         return self.jobs[-1]
 
+    def get_latest_suite_id(self) -> str | None:
+        """Return the most recently recorded suite ID, skipping standalone jobs."""
+        return next((job.suite_id for job in reversed(self.jobs) if job.suite_id), None)
+
     def get_job(self, job_id: str) -> MetriqGymJob:
         for job in self.jobs:
             if job.id == job_id:
