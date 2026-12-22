@@ -237,7 +237,7 @@ mgym suite upload [suite_id] [OPTIONS]
 
 | Argument | Type | Description | Required |
 |----------|------|-------------|----------|
-| `SUITE_ID` | STR | Suite ID to upload | No |
+| `SUITE_ID` | STR | Suite ID to upload or 'latest' for the most recent suite | No |
 
 ### Options
 
@@ -252,6 +252,9 @@ mgym suite upload [suite_id] [OPTIONS]
 | `--commit-message` | STR | Commit message | `None` |
 | `--clone-dir` | STR | Working directory to clone into (env: `MGYM_UPLOAD_CLONE_DIR`) | `None` |
 | `--dry-run` | BOOL | Do not push or open a PR; print actions only | `False` |
+
+Use `mgym suite upload latest --dry-run` to preview the most recently recorded
+suite. The lookup skips standalone jobs, even if they were dispatched later.
 
 Jobs in the suite that failed (dispatch raised, or the provider reported a failure)
 are included as `outcome: "error"` records with the captured error, so one failed

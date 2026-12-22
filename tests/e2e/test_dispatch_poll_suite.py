@@ -92,7 +92,7 @@ def test_dispatch_and_poll_suite_on_local_simulator(tmp_path, local_timezone):
             "mgym",
             "suite",
             "upload",
-            suite_id,
+            "latest",
             "--dry-run",
         ],
         capture_output=True,
@@ -100,6 +100,7 @@ def test_dispatch_and_poll_suite_on_local_simulator(tmp_path, local_timezone):
         check=True,
     )
     assert "DRY-RUN:" in upload_out.stdout
+    assert f"mgym/upload-suite-{suite_id}" in upload_out.stdout
     # Parse path from DRY-RUN summary and validate file has multiple records
     line = next(line for line in upload_out.stdout.splitlines() if line.startswith("DRY-RUN:"))
     path_part = line.split(" at ", 1)[1].split(";", 1)[0].strip()
