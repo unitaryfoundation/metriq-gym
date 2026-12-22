@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../assets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2198,7 +2198,7 @@ completed jobs remain, no file is written.</p>
 <tr>
 <td><code>SUITE_ID</code></td>
 <td>STR</td>
-<td>Suite ID to upload</td>
+<td>Suite ID to upload or 'latest' for the most recent suite</td>
 <td>No</td>
 </tr>
 </tbody>
@@ -2270,6 +2270,8 @@ completed jobs remain, no file is written.</p>
 </tr>
 </tbody>
 </table>
+<p>Use <code>mgym suite upload latest --dry-run</code> to preview the most recently recorded
+suite. The lookup skips standalone jobs, even if they were dispatched later.</p>
 <p>Jobs in the suite that failed (dispatch raised, or the provider reported a failure)
 are included as <code>outcome: "error"</code> records with the captured error, so one failed
 benchmark does not block the upload. Jobs that are still pending do.</p>
