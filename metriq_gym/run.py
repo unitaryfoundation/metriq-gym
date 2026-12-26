@@ -237,6 +237,21 @@ def setup_benchmark_result_class(job_type: JobType) -> type["BenchmarkResult"]:
     return reg.BENCHMARK_RESULT_CLASSES[job_type]
 
 
+def _dispatch_handler_with_shot_splitting(handler: "Benchmark", device) -> "BenchmarkData":
+    """Dispatch through a shot-splitting device proxy when the device exposes a cap."""
+    from metriq_gym.qplatform.shot_splitting import prepare_dispatch_device
+
+    dispatch_device = prepare_dispatch_device(device)
+    job_data: BenchmarkData = handler.dispatch_handler(dispatch_device)
+    groups = getattr(dispatch_device, "provider_job_groups", None)
+    if groups:
+        grouped_ids = [job_id for group in groups for job_id in group]
+        if grouped_ids != list(job_data.provider_job_ids):
+            raise RuntimeError("Shot-split task groups do not match dispatched provider job IDs.")
+        job_data.provider_job_groups = groups
+    return job_data
+
+
 def dispatch_job(args: argparse.Namespace, job_manager: JobManager) -> None:
     """Dispatch a single benchmark configuration to a quantum device.
 
@@ -282,7 +297,7 @@ def dispatch_job(args: argparse.Namespace, job_manager: JobManager) -> None:
 
     handler: Benchmark = setup_benchmark(args, params, job_type)
     try:
-        job_data: BenchmarkData = handler.dispatch_handler(device)
+        job_data: BenchmarkData = _dispatch_handler_with_shot_splitting(handler, device)
     except Exception as exc:
         job_id = _record_dispatch_failure(job_manager, args, device, job_type, params, exc)
         print(f"✗ {params.benchmark_name} failed to dispatch: {type(exc).__name__}: {exc}")
@@ -468,7 +483,7 @@ def dispatch_suite(args: argparse.Namespace, job_manager: JobManager) -> None:
 
             handler: Benchmark = setup_benchmark(args, params, job_type)
             try:
-                job_data: BenchmarkData = handler.dispatch_handler(device)
+                job_data: BenchmarkData = _dispatch_handler_with_shot_splitting(handler, device)
             except Exception as exc:
                 job_id = _record_dispatch_failure(
                     job_manager,
@@ -1127,7 +1142,14 @@ def fetch_result(
         for job_id in job_data.provider_job_ids
     ]
     if all(task.status() == JobStatus.COMPLETED for task in quantum_jobs):
-        result_data = [task.result().data for task in quantum_jobs]
+        raw_result_data = [task.result().data for task in quantum_jobs]
+        from metriq_gym.qplatform.shot_splitting import merge_split_results
+
+        result_data = merge_split_results(
+            raw_result_data,
+            getattr(job_data, "provider_job_groups", None),
+            provider_job_ids=getattr(job_data, "provider_job_ids", None),
+        )
 
         # Compute total execution time across all jobs, if provided by the backend
         total_time = total_execution_time(quantum_jobs)
