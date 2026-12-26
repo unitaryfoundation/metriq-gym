@@ -32,6 +32,9 @@ class BenchmarkData:
     # after the base, and so they're passed by keyword when constructing directly.
     input_two_qubit_gate_counts: list[int] | None = field(default=None, kw_only=True)
     transpiled_two_qubit_gate_counts: list[int] | None = field(default=None, kw_only=True)
+    # Provider task IDs grouped per logical circuit when requested shots were split
+    # across multiple tasks. None for ordinary one-task-per-circuit dispatches.
+    provider_job_groups: list[list[str]] | None = field(default=None, kw_only=True)
 
     @classmethod
     def from_quantum_job(cls, quantum_job, **kwargs):

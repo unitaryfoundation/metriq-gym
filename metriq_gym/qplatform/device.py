@@ -115,6 +115,29 @@ def _(device: BraketDevice) -> None:
 
 
 @singledispatch
+def max_shots_per_task(device: QuantumDevice) -> int | None:
+    """Return the device's per-task shot limit when the provider exposes one."""
+    return None
+
+
+@max_shots_per_task.register
+def _(device: BraketDevice) -> int | None:
+    """Read the upper bound of Braket's per-task service ``shotsRange``."""
+    try:
+        shots_range = device._device.properties.service.shotsRange
+    except AttributeError:
+        return None
+
+    if not isinstance(shots_range, (tuple, list)) or len(shots_range) != 2:
+        return None
+
+    max_shots = shots_range[1]
+    if isinstance(max_shots, bool) or not isinstance(max_shots, int) or max_shots <= 0:
+        return None
+    return max_shots
+
+
+@singledispatch
 def connectivity_graph(device: QuantumDevice) -> rx.PyGraph:
     raise NotImplementedError(
         f"Connectivity graph not implemented for device of type {type(device)}"

@@ -71,6 +71,16 @@ mgym job dispatch metriq_gym/schemas/examples/wit.example.json \
 mgym job poll <JOB_ID>
 ```
 
+### Per-Task Shot Limits
+
+Some Braket devices limit how many shots a single task can accept (for example,
+AQT IBEX Q1 allows at most 2000 shots per task). If a benchmark requests more
+shots than the device's reported limit, metriq-gym splits the request into the
+minimum number of tasks within that limit, submits the same prepared circuit to
+each task, and merges the measurement counts when polling. The configured total
+shot count is preserved, so scores and uncertainties remain comparable with runs
+on devices that accept the request in a single task.
+
 ## Pricing
 
 See [AWS Braket Pricing](https://aws.amazon.com/braket/pricing/) for current rates.
